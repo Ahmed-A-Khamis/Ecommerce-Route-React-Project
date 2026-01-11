@@ -6,152 +6,151 @@ import toast from "react-hot-toast";
 export let CartContext = createContext();
 
 export default function CartContextProvider({ children }) {
-  const [cart, setCart] = useState(null);
-  const [cartCount, setCartCount] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [tokenStatus, setTokenStatus] = useState(false);
-  const [totalPrise, setTotalPrise] = useState(0);
-  const [cartId, setCartId] = useState(null);
-  let headers = {
-    token: localStorage.getItem("userToken"),
-  };
+	const [shoppingItems, setShoppingItems] = useState(null);
+	const [numShoppingItems, setNumShoppingItems] = useState(null);
+	const [isProcessing, setIsProcessing] = useState(false);
+	const [authStatus, setAuthStatus] = useState(false);
+	const [totalCost, setTotalCost] = useState(0);
+	const [sessionId, setSessionId] = useState(null);
+	let authHeaders = {
+		token: localStorage.getItem("userToken"),
+	};
 
-  async function getCartItems() {
-    try {
-      setLoading(true);
-      let { data } = await axios.get(
-        "https://ecommerce.routemisr.com/api/v1/cart",
-        { headers }
-      );
+	async function retrieveCartItems() {
+		try {
+			setIsProcessing(true);
+			let { data } = await axios.get(
+				"https://ecommerce.routemisr.com/api/v1/cart",
+				{ headers: authHeaders }
+			);
 
+			setSessionId(data.data._id);
+			setTotalCost(data.data.totalCartPrice);
+			setShoppingItems(data.data.products);
+			setNumShoppingItems(data.numOfCartItems);
+		} catch (err) {
+			setShoppingItems(0);
+			setNumShoppingItems(0);
+			console.log("Cart is empty");
+		} finally {
+			setIsProcessing(false);
+		}
+	}
 
-      setCartId(data.data._id);
-      setTotalPrise(data.data.totalCartPrice);
-      setCart(data.data.products);
-      setCartCount(data.numOfCartItems);
-    } catch (err) {
-      setCart(0);
-      setCartCount(0);
-      console.log("Cart is empty");
-    } finally {
-      setLoading(false);
-    }
-  }
+	async function insertProductToCart(productId) {
+		try {
+			setIsProcessing(true);
+			let { data } = await axios.post(
+				"https://ecommerce.routemisr.com/api/v1/cart",
+				{ productId },
+				{ headers: authHeaders }
+			);
 
-  async function addProductToCart(productId) {
-    try {
-      setLoading(true);
-      let { data } = await axios.post(
-        "https://ecommerce.routemisr.com/api/v1/cart",
-        { productId },
-        { headers }
-      );
+			setTotalCost(data.data.totalCartPrice);
+			setSessionId(data.data._id);
+			setShoppingItems(data.data.products);
+			setNumShoppingItems(data.numOfCartItems);
+			toast.success("Product added successfully");
+		} catch (err) {
+			console.log(err);
+		} finally {
+			setIsProcessing(false);
+		}
+	}
 
-      setTotalPrise(data.data.totalCartPrice);
-      setCartId(data.data._id);
-      setCart(data.data.products);
-      setCartCount(data.numOfCartItems);
-      toast.success("Done");
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setLoading(false);
-    }
-  }
+	async function modifyProductQuantity(productId, count) {
+		if (count > 0) {
+			try {
+				setIsProcessing(true);
+				let { data } = await axios.put(
+					`https://ecommerce.routemisr.com/api/v1/cart/${productId}`,
+					{ count },
+					{
+						headers: authHeaders,
+					}
+				);
 
-  async function updateProductCount(productId, count) {
-    if (count > 0) {
-      try {
-        setLoading(true);
-        let { data } = await axios.put(
-          `https://ecommerce.routemisr.com/api/v1/cart/${productId}`,
-          { count },
-          {
-            headers,
-          }
-        );
+				setSessionId(data.data._id);
+				setTotalCost(data.data.totalCartPrice);
+				setShoppingItems(data.data.products);
+				setNumShoppingItems(data.numOfCartItems);
+				toast.success("Quantity updated");
+			} catch (err) {
+				console.log(err);
+			} finally {
+				setIsProcessing(false);
+			}
+		}
+	}
 
-        setCartId(data.data._id);
-        setTotalPrise(data.data.totalCartPrice);
-        setCart(data.data.products);
-        setCartCount(data.numOfCartItems);
-        toast.success("Done");
-      } catch (err) {
-        console.log(err);
-      } finally {
-        setLoading(false);
-      }
-    }
-  }
+	async function deleteProduct(productId) {
+		try {
+			setIsProcessing(true);
+			let { data } = await axios.delete(
+				`https://ecommerce.routemisr.com/api/v1/cart/${productId}`,
+				{ headers: authHeaders }
+			);
+			setSessionId(data.data._id);
+			setTotalCost(data.data.totalCartPrice);
+			setShoppingItems(data.data.products);
+			setNumShoppingItems(data.numOfCartItems);
+			toast.success("Product removed from cart");
+		} catch (err) {
+			console.log(err);
+		} finally {
+			setIsProcessing(false);
+		}
+	}
 
-  async function removeProduct(productId) {
-    try {
-      setLoading(true);
-      let { data } = await axios.delete(
-        `https://ecommerce.routemisr.com/api/v1/cart/${productId}`,
-        { headers }
-      );
-      setCartId(data.data._id);
-      setTotalPrise(data.data.totalCartPrice);
-      setCart(data.data.products);
-      setCartCount(data.numOfCartItems);
-      toast.success("Product removed");
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setLoading(false);
-    }
-  }
+	async function emptyCart() {
+		try {
+			setIsProcessing(true);
+			let { data } = await axios.delete(
+				"https://ecommerce.routemisr.com/api/v1/cart",
+				{ headers: authHeaders }
+			);
 
-  async function clearCart() {
-    try {
-      setLoading(true);
-      let { data } = await axios.delete(
-        "https://ecommerce.routemisr.com/api/v1/cart",
-        { headers }
-      );
+			setShoppingItems(null);
+			setNumShoppingItems(0);
+		} catch (err) {
+			console.log(err);
+		} finally {
+			setIsProcessing(false);
+		}
+	}
 
-      setCart(null);
-      setCartCount(0);
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setLoading(false);
-    }
-  }
+	useEffect(() => {
+		if (localStorage.getItem("userToken")) {
+			setAuthStatus(true);
+		} else {
+			setAuthStatus(false);
+			setNumShoppingItems(0);
+		}
 
-  useEffect(() => {
-    if (localStorage.getItem("userToken")) {
-      setTokenStatus(true);
-    } else {
-      setTokenStatus(false);
-      setCartCount(0);
-    }
+		if (authStatus) {
+			retrieveCartItems();
+		}
+	}, [authStatus]);
 
-    if (tokenStatus) {
-      getCartItems();
-    }
-  }, [tokenStatus]);
-
-  return (
-    <CartContext.Provider
-      value={{
-        cart,
-        cartCount,
-        setCartCount,
-        getCartItems,
-        addProductToCart,
-        loading,
-        tokenStatus,
-        setTokenStatus,
-        updateProductCount,
-        removeProduct,
-        clearCart,
-        totalPrise,
-        cartId,
-      }}
-    >
-      {children}
-    </CartContext.Provider>
-  );
+	return (
+		<CartContext.Provider
+			value={{
+				cart: shoppingItems,
+				cartCount: numShoppingItems,
+				setCartCount: setNumShoppingItems,
+				getCartItems: retrieveCartItems,
+				addProductToCart: insertProductToCart,
+				loading: isProcessing,
+				tokenStatus: authStatus,
+				setTokenStatus: setAuthStatus,
+				updateProductCount: modifyProductQuantity,
+				removeProduct: deleteProduct,
+				clearCart: emptyCart,
+				totalPrise: totalCost,
+				cartId: sessionId,
+			}}
+		>
+			{children}
+		</CartContext.Provider>
+	);
 }

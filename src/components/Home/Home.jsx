@@ -5,21 +5,23 @@ import PopularCategories from "../PopularCategories/PopularCategories";
 import { CartContext } from "../context/CartContext";
 
 export default function Home() {
-  let { setTokenStatus  } = useContext(CartContext);
+	let { setTokenStatus } = useContext(CartContext);
 
-  useEffect(() => {
-    setTokenStatus(true);
-  }, []);
+	useEffect(() => {
+		setTokenStatus(true);
+	}, []);
 
-  return (
-    <>
-      <div className="my-4"><MainSlider /></div>
-      <div className="my-8">
-        <PopularCategories />
-      </div>
-      <div className="my-3">
-        <AllProducts />
-      </div>
-    </>
-  );
+	return (
+		<>
+			<div className="my-4">
+				<MainSlider />
+			</div>
+			<div className="my-8">
+				<PopularCategories />
+			</div>
+			<div className="my-3">
+				<AllProducts />
+			</div>
+		</>
+	);
 }
